@@ -1,0 +1,13 @@
+sku,name,category,price,stock
+IND-2001,Industrial Ethernet Media Converter,Networking,84.50,40
+IND-2002,Negative Price Sensor Module,Automation,-15.00,20
+IND-2003,,Electrical,29.99,50
+IND-2004,Decimal Stock Valve 2-Inch,Valves & Fittings,55.00,12.5
+IND-2005,Valid Surge Protector 8-Outlet,Power Systems,36.25,75
+IND-2001,Duplicate SKU Ethernet Converter,Networking,89.00,10
+,Missing SKU Safety Helmet,PPE & Safety,21.00,100
+IND-2008,Zero Price Clamp Meter,Testing Equipment,0,15
+IND-2009,"Stainless Enclosure, NEMA 4X",Enclosures,142.00,18
+IND-2010,Negative Stock Terminal Block,Electrical,8.50,-5
+IND-2011,DIN Rail Terminal Kit 50pc,Electrical,19.75,130
+IND-2012,Invalid Price Text Relay,Automation,abc,40

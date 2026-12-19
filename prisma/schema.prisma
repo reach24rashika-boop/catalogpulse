@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  VIEWER
+}
+
+enum ImportStatus {
+  COMPLETED
+  PARTIAL
+  FAILED
+}
+
+model User {
+  id           String      @id @default(cuid())
+  name         String
+  email        String      @unique
+  passwordHash String
+  role         Role        @default(VIEWER)
+  importJobs   ImportJob[]
+  auditLogs    AuditLog[]
+  createdAt    DateTime    @default(now())
+
+  @@map("users")
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  sku         String   @unique
+  name        String
+  category    String
+  price       Decimal  @db.Decimal(10, 2)
+  stock       Int      @default(0)
+  description String?
+  tags        String[] @default([])
+  isActive    Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+
+  @@index([category])
+  @@index([name])
+  @@map("products")
+}
+
+model ImportJob {
+  id          String        @id @default(cuid())
+  fileName    String
+  totalRows   Int
+  successRows Int
+  failedRows  Int
+  status      ImportStatus
+  uploadedBy  User          @relation(fields: [userId], references: [id])
+  userId      String
+  errors      ImportError[]
+  createdAt   DateTime      @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@map("import_jobs")
+}
+
+model ImportError {
+  id          String    @id @default(cuid())
+  importJob   ImportJob @relation(fields: [importJobId], references: [id], onDelete: Cascade)
+  importJobId String
+  rowNumber   Int
+  rawSku      String?
+  errorReason String
+
+  @@index([importJobId])
+  @@map("import_errors")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  action    String
+  entity    String
+  entityId  String?
+  details   String
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@map("audit_logs")
+}
