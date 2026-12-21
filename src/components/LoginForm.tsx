@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 
-const DEMO_ACCOUNTS = [
+const DEMO_ACCOUNTS = process.env.NODE_ENV === "production" ? [] : [
   { label: "Admin", email: "admin@catalogpulse.dev", password: "Password@123" },
   { label: "Manager", email: "manager@catalogpulse.dev", password: "Password@123" },
   { label: "Viewer", email: "viewer@catalogpulse.dev", password: "Password@123" },
@@ -121,6 +121,7 @@ export function LoginForm() {
         </button>
       </form>
 
+      {DEMO_ACCOUNTS.length > 0 ? (
       <div className="border-t border-slate-200 pt-4">
         <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-2.5">
           Demo RBAC Accounts (Quick Fill)
@@ -145,6 +146,7 @@ export function LoginForm() {
           Select a role above to populate credentials and test Admin, Manager, or Viewer permissions.
         </p>
       </div>
+      ) : null}
     </div>
   );
 }

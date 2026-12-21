@@ -153,6 +153,10 @@ const INITIAL_PRODUCTS = [
 ];
 
 async function main() {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("The demo seed contains public credentials and cannot run in production.");
+  }
+
   const passwordCache = new Map<string, string>();
   let adminUserId = "";
 

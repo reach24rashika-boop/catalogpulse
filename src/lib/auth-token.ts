@@ -5,9 +5,9 @@ export const SESSION_COOKIE_NAME = "cp_session";
 
 function getJwtSecret(): Uint8Array {
   const secret = process.env.JWT_SECRET;
-  if (!secret || secret.length < 16) {
+  if (!secret || secret.length < 32) {
     if (process.env.NODE_ENV === "production") {
-      throw new Error("JWT_SECRET must be configured with at least 16 characters.");
+      throw new Error("JWT_SECRET must be configured with at least 32 characters.");
     }
     return new TextEncoder().encode("catalogpulse-dev-fallback-secret-key");
   }

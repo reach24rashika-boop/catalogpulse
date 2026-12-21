@@ -3,10 +3,11 @@ import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 function escapeCsvField(value: string): string {
-  if (value.includes(",") || value.includes('"') || value.includes("\n")) {
-    return `"${value.replace(/"/g, '""')}"`;
+  const spreadsheetSafe = /^[\t\r\n ]*[=+\-@]/.test(value) ? `'${value}` : value;
+  if (spreadsheetSafe.includes(",") || spreadsheetSafe.includes('"') || /[\r\n]/.test(spreadsheetSafe)) {
+    return `"${spreadsheetSafe.replace(/"/g, '""')}"`;
   }
-  return value;
+  return spreadsheetSafe;
 }
 
 export async function GET(

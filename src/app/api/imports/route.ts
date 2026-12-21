@@ -72,32 +72,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Batch valid rows inside bounded transactions so upserts stay idempotent and safe.
-    const batches = chunkArray(parsed.validRows, BATCH_SIZE);
-    for (const batch of batches) {
-      await prisma.$transaction(
-        batch.map((row) =>
-          prisma.product.upsert({
-            where: { sku: row.sku },
-            update: {
-              name: row.name,
-              category: row.category,
-              price: row.price.toFixed(2),
-              stock: row.stock,
-              isActive: true,
-            },
-            create: {
-              sku: row.sku,
-              name: row.name,
-              category: row.category,
-              price: row.price.toFixed(2),
-              stock: row.stock,
-            },
-          })
-        )
-      );
-    }
-
     const successRows = parsed.validRows.length;
     const failedRows = parsed.errors.length;
     const status: ImportStatus =
@@ -107,7 +81,32 @@ export async function POST(request: NextRequest) {
           ? ImportStatus.PARTIAL
           : ImportStatus.FAILED;
 
+    // Product changes, import history, row errors, and audit log commit or roll back together.
     const job = await prisma.$transaction(async (tx) => {
+      for (const batch of chunkArray(parsed.validRows, BATCH_SIZE)) {
+        await Promise.all(
+          batch.map((row) =>
+            tx.product.upsert({
+              where: { sku: row.sku },
+              update: {
+                name: row.name,
+                category: row.category,
+                price: row.price.toFixed(2),
+                stock: row.stock,
+                isActive: true,
+              },
+              create: {
+                sku: row.sku,
+                name: row.name,
+                category: row.category,
+                price: row.price.toFixed(2),
+                stock: row.stock,
+              },
+            })
+          )
+        );
+      }
+
       const createdJob = await tx.importJob.create({
         data: {
           fileName: file.name,
@@ -144,7 +143,7 @@ export async function POST(request: NextRequest) {
       });
 
       return createdJob;
-    });
+    }, { maxWait: 10_000, timeout: 60_000 });
 
     return NextResponse.json(
       {

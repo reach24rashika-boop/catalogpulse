@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { chunkArray, parseAndValidateCatalogCsv, parseCsvLine } from "@/lib/csv-pipeline";
+import { chunkArray, parseAndValidateCatalogCsv, parseCsvLine, parseCsvRecords } from "@/lib/csv-pipeline";
 
 describe("parseCsvLine", () => {
+  it("keeps embedded newlines inside quoted fields and rejects unterminated quotes", () => {
+    expect(parseCsvRecords('sku,name,category,price,stock\nA-1,"Long\nName",Tools,5,2')).toEqual([
+      ["sku", "name", "category", "price", "stock"],
+      ["A-1", "Long\nName", "Tools", "5", "2"],
+    ]);
+    expect(() => parseCsvRecords('A-1,"unterminated')).toThrow(/unterminated quoted field/);
+  });
+
   it("handles quoted values containing commas and escaped quotes", () => {
     const line = 'IND-1003,"Heavy-Duty Cable Tie, ""500ct""",Electrical,18.90,340';
     expect(parseCsvLine(line)).toEqual([

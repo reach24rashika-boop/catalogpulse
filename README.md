@@ -6,6 +6,7 @@ B2B Product Catalog Management, Automated CSV Ingestion Pipeline, Role-Based Acc
 
 - **Automated CSV Ingestion Pipeline:** Upload vendor CSV catalogs (`sku, name, category, price, stock`) with quoted-field parsing, Zod row-by-row validation, duplicate-SKU detection, and 100-row chunked Prisma `$transaction` upserts.
 - **Partial-Failure Recovery:** Valid rows are committed idempotently (`upsert` on unique `sku`), while failed rows are recorded in `import_errors` with exact line numbers and reasons and can be exported as a downloadable errors CSV.
+- **Login Abuse Protection:** Persists failed login attempts by client address and email, then rate-limits after five failures in a 15-minute window. Configure the reverse proxy to overwrite `X-Real-IP`/`X-Forwarded-For` so clients cannot spoof the address.
 - **Server-Enforced RBAC:** Supports `ADMIN`, `MANAGER`, and `VIEWER` roles using `HttpOnly` signed JWT cookies (`jose`), `bcryptjs` password hashing, Next.js Edge middleware, and route-level `requireRole()` guards.
 - **AI Catalog Enrichment:** Generates concise B2B product descriptions and search tags via Gemini or OpenAI (with Zod response validation and deterministic fallback when no API key is configured).
 - **Audit Trail & PDF Summary Report:** Tracks product and import activity in PostgreSQL (`audit_logs`) and exports a print-ready inventory summary report.
@@ -48,13 +49,14 @@ Prisma ORM ──▶ PostgreSQL (users, products, import_jobs, import_errors, au
    ```bash
    cp .env.example .env
    ```
-   Update `DATABASE_URL` with your PostgreSQL connection string and set a strong `JWT_SECRET`.
+   Update `DATABASE_URL` with your PostgreSQL connection string and set a `JWT_SECRET` with at least 32 random characters.
 
-3. **Push Prisma schema & seed demo data:**
+3. **Push Prisma schema & seed local demo data:**
    ```bash
    npm run db:push
    npm run db:seed
    ```
+   `db:push` creates/updates the schema, including persistent failed-login attempt tracking. The seed command refuses to run in production.
 
 4. **Start the development server:**
    ```bash
@@ -63,6 +65,8 @@ Prisma ORM ──▶ PostgreSQL (users, products, import_jobs, import_errors, au
    Open `http://localhost:3000`.
 
 ## Demo Credentials
+
+These fixed credentials are for local development only. The seed script refuses to run when `NODE_ENV=production`, and demo quick-fill buttons are hidden in production builds. Never reuse these credentials for a deployed environment.
 
 | Role | Email | Password | Permissions |
 | :--- | :--- | :--- | :--- |

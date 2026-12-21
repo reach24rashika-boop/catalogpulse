@@ -37,34 +37,44 @@ export interface ParsedCatalogCsv {
   totalRows: number;
 }
 
-/**
- * Splits a single CSV line while respecting quoted fields and escaped quotes ("").
- */
-export function parseCsvLine(line: string): string[] {
-  const fields: string[] = [];
-  let current = "";
+/** Parses CSV records, preserving quoted commas, quotes, and embedded newlines. */
+export function parseCsvRecords(text: string): string[][] {
+  const records: string[][] = [];
+  let fields: string[] = [];
+  let field = "";
   let inQuotes = false;
 
-  for (let i = 0; i < line.length; i++) {
-    const char = line[i];
-
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
     if (char === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        current += '"';
+      if (inQuotes && text[i + 1] === '"') {
+        field += '"';
         i++;
       } else {
         inQuotes = !inQuotes;
       }
     } else if (char === "," && !inQuotes) {
-      fields.push(current.trim());
-      current = "";
+      fields.push(field.trim());
+      field = "";
+    } else if (char === "\n" && !inQuotes) {
+      fields.push(field.trim());
+      if (fields.some((value) => value.length > 0)) records.push(fields);
+      fields = [];
+      field = "";
     } else {
-      current += char;
+      field += char;
     }
   }
 
-  fields.push(current.trim());
-  return fields;
+  if (inQuotes) throw new Error("CSV contains an unterminated quoted field.");
+  fields.push(field.trim());
+  if (fields.some((value) => value.length > 0)) records.push(fields);
+  return records;
+}
+
+/** Backward-compatible helper for parsing a single CSV record. */
+export function parseCsvLine(line: string): string[] {
+  return parseCsvRecords(line)[0] ?? [""];
 }
 
 /**
@@ -73,16 +83,13 @@ export function parseCsvLine(line: string): string[] {
  */
 export function parseAndValidateCatalogCsv(csvText: string): ParsedCatalogCsv {
   const normalizedText = csvText.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-  const rawLines = normalizedText
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0);
+  const records = parseCsvRecords(normalizedText);
 
-  if (rawLines.length < 2) {
+  if (records.length < 2) {
     throw new Error("CSV must include a header row and at least one product data row.");
   }
 
-  const headers = parseCsvLine(rawLines[0]).map((h) => h.toLowerCase());
+  const headers = records[0].map((h) => h.toLowerCase());
   const missingHeaders = REQUIRED_CSV_HEADERS.filter((req) => !headers.includes(req));
   if (missingHeaders.length > 0) {
     throw new Error(`Missing required CSV column(s): ${missingHeaders.join(", ")}`);
@@ -95,9 +102,9 @@ export function parseAndValidateCatalogCsv(csvText: string): ParsedCatalogCsv {
   const errors: CsvRowFailure[] = [];
   const seenSkus = new Set<string>();
 
-  for (let i = 1; i < rawLines.length; i++) {
+  for (let i = 1; i < records.length; i++) {
     const rowNumber = i + 1;
-    const cols = parseCsvLine(rawLines[i]);
+    const cols = records[i];
 
     const rawRecord = {
       sku: cols[headerIndex.get("sku")!] ?? "",
@@ -136,7 +143,7 @@ export function parseAndValidateCatalogCsv(csvText: string): ParsedCatalogCsv {
   return {
     validRows,
     errors,
-    totalRows: rawLines.length - 1,
+    totalRows: records.length - 1,
   };
 }
 

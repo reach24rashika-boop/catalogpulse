@@ -19,6 +19,15 @@ enum ImportStatus {
   FAILED
 }
 
+model LoginAttempt {
+  id         String   @id @default(cuid())
+  identifier String
+  createdAt  DateTime @default(now())
+
+  @@index([identifier, createdAt])
+  @@map("login_attempts")
+}
+
 model User {
   id           String      @id @default(cuid())
   name         String
