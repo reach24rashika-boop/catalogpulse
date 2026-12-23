@@ -86,3 +86,7 @@ These fixed credentials are for local development only. The seed script refuses 
 - `npm run typecheck` — Run TypeScript strict type checking
 - `npm run lint` — Run ESLint
 - `npm run build` — Generate Prisma client and build for production
+
+## Hosted demo deployment
+
+The Railway container runs committed Prisma migrations, then idempotently creates one demo administrator and fictional catalog records from `DEMO_ADMIN_EMAIL` and `DEMO_ADMIN_PASSWORD`. Set both values as Railway secrets; the seed refuses a missing or short password and never uses the local demo passwords above. Do not use real customer or supplier data. The `/login` page is public, while product and import routes remain behind authentication and role checks.
