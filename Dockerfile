@@ -22,5 +22,5 @@ COPY --from=builder /app/public ./public
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/scripts/seed-public-demo.mjs ./scripts/seed-public-demo.mjs
-EXPOSE 3000
+EXPOSE 8080
 CMD ["sh", "-c", "npx prisma migrate deploy && npm run db:seed:demo && node server.js"]
